@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Stethoscope, User as UserIcon } from 'lucide-react';
+import { Stethoscope, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { NotificationCenter } from './NotificationCenter';
 
@@ -44,21 +44,6 @@ export const Navbar: React.FC = () => {
             Sistema de Agendamiento de Citas
           </p>
         </div>
-      </div>
-
-      {/* Centro: Campo de Búsqueda Rápida */}
-      <div style={{ flex: 1, maxWidth: '380px', margin: '0 24px', position: 'relative' }}>
-        <Search
-          size={16}
-          color="var(--text-muted)"
-          style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-        />
-        <input
-          type="text"
-          className="input-field"
-          placeholder="Buscar pacientes, citas o médicos..."
-          style={{ paddingLeft: '36px', height: '38px', borderRadius: '20px', background: '#F8FAFC' }}
-        />
       </div>
 
       {/* Derecha: Notificaciones y Perfil de Usuario Logueado */}

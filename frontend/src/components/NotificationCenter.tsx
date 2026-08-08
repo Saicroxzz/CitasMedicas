@@ -88,7 +88,8 @@ export const NotificationCenter: React.FC = () => {
                   style={{
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    background: n.read ? 'rgba(255,255,255,0.02)' : 'rgba(16, 185, 129, 0.08)',
+                    background: n.read ? '#F8FAFC' : '#ECFDF5',
+                    border: n.read ? '1px solid var(--border-color)' : '1px solid rgba(16, 185, 129, 0.3)',
                     borderLeft: `4px solid ${
                       n.type === 'error'
                         ? '#ef4444'
@@ -102,7 +103,7 @@ export const NotificationCenter: React.FC = () => {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
                       {n.title}
                     </span>
                     {!n.read && <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }} />}

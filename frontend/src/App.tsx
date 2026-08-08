@@ -6,6 +6,7 @@ import { RegisterModal } from './components/Auth/RegisterModal';
 import { ForgotPasswordModal } from './components/Auth/ForgotPasswordModal';
 import { PatientDashboard } from './components/Patient/PatientDashboard';
 import { DoctorAgenda } from './components/Doctor/DoctorAgenda';
+import { DoctorDashboard } from './components/Doctor/DoctorDashboard';
 import { ScheduleManager } from './components/Doctor/ScheduleManager';
 import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { UserManagement } from './components/Admin/UserManagement';
@@ -41,7 +42,12 @@ export const App: React.FC = () => {
           );
         }
         if (rolNombre === 'Médico') {
-          return <DoctorAgenda onGoToGestionar={() => setActiveTab('horarios')} />;
+          return (
+            <DoctorDashboard
+              onGoToAgenda={() => setActiveTab('agenda')}
+              onGoToHorarios={() => setActiveTab('horarios')}
+            />
+          );
         }
         // Para Paciente: Dashboard directo de citas disponibles y agendamiento
         return <PatientDashboard />;

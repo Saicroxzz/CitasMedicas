@@ -77,6 +77,14 @@ button {
   box-shadow: var(--shadow-glass);
 }
 
+/* Tarjetas con fondo sólido (paneles flotantes como notificaciones y modales) */
+.glass-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
 /* Tarjetas Estándar UI */
 .ui-card {
   background: var(--bg-surface);

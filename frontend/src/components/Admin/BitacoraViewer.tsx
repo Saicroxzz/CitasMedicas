@@ -29,7 +29,7 @@ export const BitacoraViewer: React.FC = () => {
         <div>
           <h2 style={{ fontSize: '1.4rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
             <History size={24} color="#c084fc" />
-            Bitácora de Eventos y Auditoría (`TGBitacora`)
+            Bitácora de Eventos y Auditoría
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
             Registro inmutable de inicio de sesión, cambios de estado, agendamiento y cancelaciones.
