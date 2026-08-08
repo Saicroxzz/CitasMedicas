@@ -123,7 +123,9 @@ export class AuthService {
         nombre: nombreCompleto,
         correo: nuevoUsuario.correo,
         usuario: nuevoUsuario.usuario,
-        rol: nuevoUsuario.rol.nombre,
+        rol: { id: nuevoUsuario.rolId, nombre: nuevoUsuario.rol.nombre },
+        telefono: nuevoUsuario.telefono,
+        programaAcademico: nuevoUsuario.programaAcademico,
       },
     };
   }
@@ -181,7 +183,7 @@ export class AuthService {
         nombre: nombreCompleto,
         correo: user.correo,
         usuario: user.usuario,
-        rol: user.rol.nombre,
+        rol: { id: user.rolId, nombre: user.rol.nombre },
         telefono: user.telefono,
         programaAcademico: user.programaAcademico,
       },

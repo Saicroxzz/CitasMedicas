@@ -1,27 +1,34 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, UserCheck, CheckCircle2, Search, Stethoscope } from 'lucide-react';
+import { Calendar, Clock, User, CheckCircle2, ShieldAlert, Sparkles, Filter } from 'lucide-react';
 import { apiFetch } from '../../services/api';
 import { Horario, Usuario } from '../../types';
 import { useNotifications } from '../../context/NotificationContext';
 
-export const AppointmentBooking: React.FC<{ onBookingSuccess?: () => void }> = ({ onBookingSuccess }) => {
+interface Props {
+  onBookingSuccess: () => void;
+}
+
+export const AppointmentBooking: React.FC<Props> = ({ onBookingSuccess }) => {
   const { addNotification } = useNotifications();
 
   const [horarios, setHorarios] = useState<Horario[]>([]);
   const [medicos, setMedicos] = useState<Usuario[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filtros de búsqueda
+  // Filtros
   const [selectedMedicoId, setSelectedMedicoId] = useState<string>('');
   const [selectedFecha, setSelectedFecha] = useState<string>('');
-  const [bookingId, setBookingId] = useState<number | null>(null);
+
+  // Selección de slot para agendar
+  const [selectedHorario, setSelectedHorario] = useState<Horario | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const fetchMedicos = async () => {
     try {
       const res = await apiFetch('/api/usuarios/medicos');
       setMedicos(res);
     } catch (err) {
-      console.error('Error al cargar médicos:', err);
+      console.error(err);
     }
   };
 
@@ -29,14 +36,14 @@ export const AppointmentBooking: React.FC<{ onBookingSuccess?: () => void }> = (
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      params.append('disponibles', 'true');
+      params.append('soloDisponibles', 'true');
       if (selectedMedicoId) params.append('medicoId', selectedMedicoId);
       if (selectedFecha) params.append('fecha', selectedFecha);
 
       const res = await apiFetch(`/api/horarios?${params.toString()}`);
       setHorarios(res);
     } catch (err: any) {
-      addNotification('Error', err.message || 'Error al consultar disponibilidad', 'error');
+      addNotification('Error', err.message || 'Error al obtener horarios disponibles', 'error');
     } finally {
       setLoading(false);
     }
@@ -50,57 +57,50 @@ export const AppointmentBooking: React.FC<{ onBookingSuccess?: () => void }> = (
     fetchHorariosDisponibles();
   }, [selectedMedicoId, selectedFecha]);
 
-  const handleAgendar = async (horario: Horario) => {
-    if (!confirm(`¿Confirma el agendamiento de su cita con el/la Dr(a). ${horario.medico.nombre} para el ${new Date(horario.fecha).toLocaleDateString(undefined, { timeZone: 'UTC' })} de ${horario.horaInicio} a ${horario.horaFin}?`)) {
-      return;
-    }
+  const handleAgendar = async () => {
+    if (!selectedHorario) return;
 
-    setBookingId(horario.id);
+    setSubmitting(true);
     try {
       await apiFetch('/api/citas', {
         method: 'POST',
-        body: JSON.stringify({ horarioId: horario.id }),
+        body: JSON.stringify({ horarioId: selectedHorario.id }),
       });
 
       addNotification(
-        '¡Cita Agendada Exitosamente!',
-        `Su cita con Dr(a). ${horario.medico.nombre} para las ${horario.horaInicio} fue confirmada en la aplicación.`,
+        'Cita Agendada',
+        `Tu cita con Dr(a). ${selectedHorario.medico?.nombre} ha sido confirmada con éxito.`,
         'success',
       );
-
-      fetchHorariosDisponibles();
-      if (onBookingSuccess) onBookingSuccess();
+      onBookingSuccess();
     } catch (err: any) {
-      addNotification('Error al Agendar', err.message || 'No se pudo agendar la cita', 'error');
+      addNotification('Error', err.message || 'No se pudo agendar la cita', 'error');
     } finally {
-      setBookingId(null);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div>
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Stethoscope size={24} color="var(--primary-500)" />
-          Agendamiento de Citas Médicas (CU-06)
+        <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--azul-deep)' }}>
+          Agendar Cita Médica
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-          Selecciona el profesional médico de tu preferencia y la fecha deseada para apartar tu cupo.
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '2px' }}>
+          Selecciona un horario de atención disponible publicado por el personal médico.
         </p>
       </div>
 
-      {/* Barra de Búsqueda y Filtros */}
-      <div className="glass-card" style={{ padding: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+      {/* Filtros de Búsqueda de Horarios */}
+      <div className="ui-card" style={{ padding: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
         <div>
-          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            Filtrar por Profesional Médico
-          </label>
+          <label className="form-label-small">FILTRAR POR MÉDICO</label>
           <select
             className="input-field"
             value={selectedMedicoId}
             onChange={(e) => setSelectedMedicoId(e.target.value)}
           >
-            <option value="">Todos los médicos disponibles</option>
+            <option value="">Todos los Médicos Especialistas</option>
             {medicos.map((m) => (
               <option key={m.id} value={m.id}>
                 Dr(a). {m.nombre} ({m.programaAcademico || 'Medicina General'})
@@ -110,85 +110,85 @@ export const AppointmentBooking: React.FC<{ onBookingSuccess?: () => void }> = (
         </div>
 
         <div>
-          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            Filtrar por Fecha
-          </label>
+          <label className="form-label-small">FILTRAR POR FECHA</label>
           <input
             type="date"
             className="input-field"
             value={selectedFecha}
             onChange={(e) => setSelectedFecha(e.target.value)}
-            min={new Date().toISOString().split('T')[0]}
           />
         </div>
       </div>
 
-      {/* Tarjetas de Horarios Disponibles */}
-      <div className="glass-card" style={{ padding: '24px' }}>
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '16px' }}>
-          Horarios Disponibles
-        </h3>
-
-        {loading ? (
-          <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px' }}>
-            Buscando horarios médicos disponibles...
-          </p>
-        ) : horarios.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '30px 0', fontSize: '0.9rem' }}>
-            No hay horarios disponibles para los filtros seleccionados. Intenta con otra fecha o profesional.
-          </p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
-            {horarios.map((h) => (
+      {/* Slots de Horarios Disponibles */}
+      {loading ? (
+        <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px' }}>Cargando disponibilidad de agendas...</p>
+      ) : horarios.length === 0 ? (
+        <div className="ui-card" style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
+          No hay horarios de atención disponibles con los filtros seleccionados.
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+          {horarios.map((h) => {
+            const isSelected = selectedHorario?.id === h.id;
+            return (
               <div
                 key={h.id}
+                onClick={() => setSelectedHorario(h)}
+                className={`ui-card ${isSelected ? 'hero-cita-card' : ''}`}
                 style={{
                   padding: '20px',
-                  borderRadius: '16px',
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid var(--border-color)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '16px',
-                  transition: 'transform 0.2s ease, border-color 0.2s ease',
+                  cursor: 'pointer',
+                  borderColor: isSelected ? 'var(--verde-salud)' : 'var(--border-color)',
+                  background: isSelected ? 'var(--badge-success-bg)' : 'var(--bg-surface)',
+                  transition: 'all 0.2s ease',
                 }}
               >
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--accent-500)' }}>
-                      {new Date(h.fecha).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                    </span>
-                    <span className="badge badge-paciente">
-                      {h.cuposDisponibles} {h.cuposDisponibles === 1 ? 'cupo' : 'cupos'}
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1.1rem', fontWeight: 800, margin: '8px 0' }}>
-                    <Clock size={20} color="var(--primary-500)" />
-                    {h.horaInicio} - {h.horaFin}
-                  </div>
-
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    <strong>Dr(a). {h.medico?.nombre}</strong> <br />
-                    <span>{h.medico?.programaAcademico || 'Medicina General'}</span>
-                  </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--azul-institucional)' }}>
+                    {new Date(h.fecha).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                  <span className="badge-status badge-confirmada">
+                    <span className="status-dot" /> {h.cuposDisponibles} cupos
+                  </span>
                 </div>
 
-                <button
-                  onClick={() => handleAgendar(h)}
-                  className="btn-primary"
-                  style={{ width: '100%' }}
-                  disabled={bookingId === h.id || h.cuposDisponibles <= 0}
-                >
-                  <CheckCircle2 size={18} />
-                  {bookingId === h.id ? 'Agendando...' : 'Agendar Cita Médica'}
-                </button>
+                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--azul-deep)', marginBottom: '8px' }}>
+                  {h.horaInicio} - {h.horaFin}
+                </div>
+
+                <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                  Dr(a). {h.medico?.nombre}
+                </div>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  {h.medico?.programaAcademico || 'Medicina General'}
+                </span>
+
+                {isSelected && (
+                  <div style={{ marginTop: '12px', color: 'var(--verde-salud-dark)', fontWeight: 700, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <CheckCircle2 size={16} /> Horario Seleccionado
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Botón de Confirmación con Animación Verde Salud */}
+      {selectedHorario && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+          <button
+            onClick={handleAgendar}
+            className="btn-verde btn-verde-animated"
+            style={{ padding: '12px 28px', fontSize: '1rem' }}
+            disabled={submitting}
+          >
+            <Sparkles size={20} />
+            {submitting ? 'Confirmando Cita...' : `Confirmar Cita para el ${selectedHorario.horaInicio}`}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

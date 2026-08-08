@@ -1,221 +1,161 @@
 import React, { useState } from 'react';
 import { Navbar } from './components/Navbar';
+import { Sidebar } from './components/Sidebar';
 import { LoginModal } from './components/Auth/LoginModal';
 import { RegisterModal } from './components/Auth/RegisterModal';
 import { ForgotPasswordModal } from './components/Auth/ForgotPasswordModal';
+import { PatientDashboard } from './components/Patient/PatientDashboard';
+import { DoctorAgenda } from './components/Doctor/DoctorAgenda';
+import { ScheduleManager } from './components/Doctor/ScheduleManager';
+import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { UserManagement } from './components/Admin/UserManagement';
 import { BitacoraViewer } from './components/Admin/BitacoraViewer';
-import { ScheduleManager } from './components/Doctor/ScheduleManager';
-import { DoctorAgenda } from './components/Doctor/DoctorAgenda';
-import { AppointmentBooking } from './components/Patient/AppointmentBooking';
-import { MyAppointments } from './components/Patient/MyAppointments';
 import { useAuth } from './context/AuthContext';
-import { apiFetch } from './services/api';
-import { useNotifications } from './context/NotificationContext';
-import { Users, Calendar, History, BookOpen, Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { User, ShieldCheck } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const { user, isAuthenticated, login } = useAuth();
-  const { addNotification } = useNotifications();
-
+  const { user, isAuthenticated } = useAuth();
   const [authView, setAuthView] = useState<'login' | 'register' | 'forgot'>('login');
-  const [activeTab, setActiveTab] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<string>('dashboard');
 
-  // Demo Login Helper
-  const handleDemoLogin = async (usuarioOCorreo: string, contrasena: string) => {
-    try {
-      const res = await apiFetch('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ usuarioOCorreo, contrasena }),
-      });
-      login(res.token, res.usuario);
-      addNotification('Acceso Demo', `Iniciaste sesión como ${res.usuario.nombre} (${res.usuario.rol})`, 'success');
-    } catch (err: any) {
-      addNotification('Error Demo', err.message || 'Asegúrate de que Docker esté corriendo', 'error');
-    }
+  const getRolNombre = (u: any): string => {
+    if (!u) return 'Paciente';
+    if (typeof u.rol === 'string') return u.rol;
+    if (u.rol?.nombre) return u.rol.nombre;
+    return 'Paciente';
   };
 
-  // Render Tabs por Rol
-  const renderDashboardContent = () => {
+  const renderContent = () => {
     if (!user) return null;
+    const rolNombre = getRolNombre(user);
 
-    const rol = user.rol?.nombre;
+    switch (activeTab) {
+      case 'dashboard':
+        if (rolNombre === 'Administrador') {
+          return (
+            <AdminDashboard
+              onGoToUsuarios={() => setActiveTab('usuarios')}
+              onGoToHorarios={() => setActiveTab('horarios')}
+              onGoToBitacora={() => setActiveTab('reportes')}
+            />
+          );
+        }
+        if (rolNombre === 'Médico') {
+          return <DoctorAgenda onGoToGestionar={() => setActiveTab('horarios')} />;
+        }
+        // Para Paciente: Dashboard directo de citas disponibles y agendamiento
+        return <PatientDashboard />;
 
-    if (rol === 'Administrador') {
-      const current = activeTab || 'usuarios';
-      return (
-        <div>
-          <div className="glass-card" style={{ padding: '8px 12px', marginBottom: '24px', display: 'flex', gap: '12px' }}>
-            <button
-              onClick={() => setActiveTab('usuarios')}
-              className={current === 'usuarios' ? 'btn-primary' : 'btn-secondary'}
-              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-            >
-              <Users size={16} /> Usuarios y Roles (CU-09..CU-12)
-            </button>
-            <button
-              onClick={() => setActiveTab('horarios')}
-              className={current === 'horarios' ? 'btn-primary' : 'btn-secondary'}
-              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-            >
-              <Clock size={16} /> Gestión Horarios Médicos (CU-03..CU-05)
-            </button>
-            <button
-              onClick={() => setActiveTab('bitacora')}
-              className={current === 'bitacora' ? 'btn-primary' : 'btn-secondary'}
-              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-            >
-              <History size={16} /> Bitácora de Auditoría (TGBitacora)
-            </button>
-          </div>
+      case 'calendario':
+      case 'agenda':
+        if (rolNombre === 'Paciente') return <PatientDashboard />;
+        return <DoctorAgenda onGoToGestionar={() => setActiveTab('horarios')} />;
 
-          {current === 'usuarios' && <UserManagement />}
-          {current === 'horarios' && <ScheduleManager />}
-          {current === 'bitacora' && <BitacoraViewer />}
-        </div>
-      );
-    }
+      case 'pacientes':
+        if (rolNombre === 'Paciente') return <PatientDashboard />;
+        if (rolNombre === 'Médico') return <DoctorAgenda onGoToGestionar={() => setActiveTab('horarios')} />;
+        return <UserManagement />;
 
-    if (rol === 'Médico') {
-      const current = activeTab || 'horarios';
-      return (
-        <div>
-          <div className="glass-card" style={{ padding: '8px 12px', marginBottom: '24px', display: 'flex', gap: '12px' }}>
-            <button
-              onClick={() => setActiveTab('horarios')}
-              className={current === 'horarios' ? 'btn-primary' : 'btn-secondary'}
-              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-            >
-              <Clock size={16} /> Mis Bloques de Horario (CU-03..CU-05)
-            </button>
-            <button
-              onClick={() => setActiveTab('agenda')}
-              className={current === 'agenda' ? 'btn-primary' : 'btn-secondary'}
-              style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-            >
-              <BookOpen size={16} /> Agenda de Pacientes
-            </button>
-          </div>
+      case 'medicos':
+      case 'horarios':
+        if (rolNombre === 'Paciente') return <PatientDashboard />;
+        return <ScheduleManager />;
 
-          {current === 'horarios' && <ScheduleManager />}
-          {current === 'agenda' && <DoctorAgenda />}
-        </div>
-      );
-    }
+      case 'usuarios':
+        return <UserManagement />;
 
-    // Default: Paciente
-    const current = activeTab || 'agendar';
-    return (
-      <div>
-        <div className="glass-card" style={{ padding: '8px 12px', marginBottom: '24px', display: 'flex', gap: '12px' }}>
-          <button
-            onClick={() => setActiveTab('agendar')}
-            className={current === 'agendar' ? 'btn-primary' : 'btn-secondary'}
-            style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-          >
-            <Calendar size={16} /> Agendar Nueva Cita (CU-06)
-          </button>
-          <button
-            onClick={() => setActiveTab('historial')}
-            className={current === 'historial' ? 'btn-primary' : 'btn-secondary'}
-            style={{ padding: '8px 16px', fontSize: '0.875rem' }}
-          >
-            <History size={16} /> Mis Citas e Historial (CU-07, CU-08)
-          </button>
-        </div>
+      case 'reportes':
+      case 'bitacora':
+        return <BitacoraViewer />;
 
-        {current === 'agendar' && <AppointmentBooking onBookingSuccess={() => setActiveTab('historial')} />}
-        {current === 'historial' && <MyAppointments />}
-      </div>
-    );
-  };
-
-  return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Navbar />
-
-      <main style={{ flex: 1, maxWidth: '1200px', width: '100%', margin: '0 auto', padding: '32px 24px' }}>
-        {!isAuthenticated ? (
-          <div>
-            {/* Tarjeta de Inicio Rápido Demo */}
-            <div
-              className="glass-card"
-              style={{
-                padding: '16px 24px',
-                marginBottom: '24px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '16px',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                background: 'rgba(16, 185, 129, 0.05)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Sparkles size={22} color="var(--primary-500)" />
-                <div>
-                  <strong style={{ fontSize: '0.95rem' }}>Prueba Rápida (Demostración)</strong>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                    Accede directamente con un clic a cualquiera de las 3 cuentas preconfiguradas:
-                  </p>
+      case 'configuracion':
+        return (
+          <div className="ui-card" style={{ padding: '32px', maxWidth: '600px', margin: '20px auto' }}>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--azul-deep)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <User size={24} color="var(--azul-institucional)" /> Configuración de Perfil Institucional
+            </h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.9rem' }}>
+              <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px' }}>
+                <span className="form-label-small">NOMBRE COMPLETO</span>
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main)', marginTop: '2px' }}>
+                  {user.nombre}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => handleDemoLogin('admin@unitropico.edu.co', 'Admin123*')}
-                  className="btn-secondary"
-                  style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                >
-                  <ShieldCheck size={14} color="#c084fc" /> Admin Demo
-                </button>
-                <button
-                  onClick={() => handleDemoLogin('medico@unitropico.edu.co', 'Medico123*')}
-                  className="btn-secondary"
-                  style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                >
-                  <Clock size={14} color="#38bdf8" /> Médico Demo
-                </button>
-                <button
-                  onClick={() => handleDemoLogin('paciente@unitropico.edu.co', 'Paciente123*')}
-                  className="btn-secondary"
-                  style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                >
-                  <Calendar size={14} color="#34d399" /> Paciente Demo
-                </button>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px' }}>
+                  <span className="form-label-small">DOCUMENTO</span>
+                  <div style={{ fontWeight: 600, marginTop: '2px' }}>
+                    {user.tipoDocumento || 'CC'} {user.numeroDocumento || 'Sin registrar'}
+                  </div>
+                </div>
+
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px' }}>
+                  <span className="form-label-small">ROL INSTITUCIONAL</span>
+                  <div style={{ fontWeight: 600, color: 'var(--verde-salud-dark)', marginTop: '2px' }}>
+                    {rolNombre}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px' }}>
+                <span className="form-label-small">CORREO INSTITUCIONAL</span>
+                <div style={{ fontWeight: 600, marginTop: '2px' }}>{user.correo}</div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px' }}>
+                  <span className="form-label-small">TELÉFONO</span>
+                  <div style={{ fontWeight: 600, marginTop: '2px' }}>{user.telefono || 'No registrado'}</div>
+                </div>
+
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px' }}>
+                  <span className="form-label-small">PROGRAMA / ÁREA</span>
+                  <div style={{ fontWeight: 600, marginTop: '2px' }}>{user.programaAcademico || 'General'}</div>
+                </div>
               </div>
             </div>
-
-            {authView === 'login' && (
-              <LoginModal
-                onSwitchToRegister={() => setAuthView('register')}
-                onSwitchToForgot={() => setAuthView('forgot')}
-              />
-            )}
-            {authView === 'register' && (
-              <RegisterModal onSwitchToLogin={() => setAuthView('login')} />
-            )}
-            {authView === 'forgot' && (
-              <ForgotPasswordModal onSwitchToLogin={() => setAuthView('login')} />
-            )}
           </div>
-        ) : (
-          renderDashboardContent()
-        )}
-      </main>
+        );
 
-      <footer
-        style={{
-          borderTop: '1px solid var(--border-color)',
-          padding: '20px',
-          textAlign: 'center',
-          fontSize: '0.8rem',
-          color: 'var(--text-muted)',
-        }}
-      >
-        Dispensario Unitrópico — Sistema de Agendamiento de Citas Médicas © 2026
-      </footer>
+      default:
+        return <PatientDashboard />;
+    }
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', backgroundColor: 'var(--bg-app)' }}>
+      {/* 2.2 Barra Lateral de Navegación (SideNavBar) */}
+      {isAuthenticated && (
+        <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      )}
+
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        {/* 2.1 Barra Superior de Navegación (TopNavBar) */}
+        <Navbar />
+
+        {/* Contenido Principal */}
+        <main style={{ flex: 1, padding: '32px 32px', maxWidth: '1400px', width: '100%', margin: '0 auto' }}>
+          {!isAuthenticated ? (
+            <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {authView === 'login' && (
+                <LoginModal
+                  onSwitchToRegister={() => setAuthView('register')}
+                  onSwitchToForgot={() => setAuthView('forgot')}
+                />
+              )}
+              {authView === 'register' && (
+                <RegisterModal onSwitchToLogin={() => setAuthView('login')} />
+              )}
+              {authView === 'forgot' && (
+                <ForgotPasswordModal onSwitchToLogin={() => setAuthView('login')} />
+              )}
+            </div>
+          ) : (
+            renderContent()
+          )}
+        </main>
+      </div>
     </div>
   );
 };

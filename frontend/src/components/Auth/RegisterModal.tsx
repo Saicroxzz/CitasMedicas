@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UserPlus, ShieldCheck, FileText } from 'lucide-react';
+import { UserPlus, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { apiFetch } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -31,6 +31,15 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
   const [habeasDataAccepted, setHabeasDataAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Validación de completitud para animar el botón verde
+  const isFormComplete =
+    primerNombre.trim().length > 0 &&
+    primerApellido.trim().length > 0 &&
+    usuario.trim().length > 0 &&
+    contrasena.length >= 6 &&
+    correo.trim().toLowerCase().endsWith('@unitropico.edu.co') &&
+    habeasDataAccepted;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,32 +91,34 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
   };
 
   return (
-    <div className="glass-card" style={{ padding: '32px', maxWidth: '640px', margin: '20px auto' }}>
+    <div className="glass-card-login" style={{ padding: '32px', maxWidth: '640px', margin: '20px auto' }}>
       <div style={{ textAlign: 'center', marginBottom: '20px' }}>
         <div
           style={{
             display: 'inline-flex',
             padding: '12px',
             borderRadius: '50%',
-            background: 'rgba(14, 165, 233, 0.1)',
-            color: 'var(--accent-500)',
+            background: 'var(--verde-salud-light)',
+            color: 'var(--verde-salud-dark)',
             marginBottom: '10px',
           }}
         >
           <UserPlus size={28} />
         </div>
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>Registro de Usuario (Estructura Normalizada)</h2>
+        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--azul-deep)' }}>
+          Registro de Nuevo Paciente
+        </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-          Formulario de agendamiento para la comunidad de Unitrópico
+          Sistema Institucional de Agendamiento — Dispensario Unitrópico
         </p>
       </div>
 
       {error && (
         <div
           style={{
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            color: '#f87171',
+            background: 'var(--badge-danger-bg)',
+            border: '1px solid #FECACA',
+            color: 'var(--badge-danger-text)',
             padding: '10px 14px',
             borderRadius: '8px',
             marginBottom: '16px',
@@ -122,7 +133,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
         {/* Nombres */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div className="form-group">
-            <label>Primer Nombre *</label>
+            <label className="form-label-small">Primer Nombre *</label>
             <input
               type="text"
               className="input-field"
@@ -134,7 +145,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
           </div>
 
           <div className="form-group">
-            <label>Segundo Nombre (Opcional)</label>
+            <label className="form-label-small">Segundo Nombre</label>
             <input
               type="text"
               className="input-field"
@@ -148,7 +159,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
         {/* Apellidos */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div className="form-group">
-            <label>Primer Apellido *</label>
+            <label className="form-label-small">Primer Apellido *</label>
             <input
               type="text"
               className="input-field"
@@ -160,7 +171,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
           </div>
 
           <div className="form-group">
-            <label>Segundo Apellido (Opcional)</label>
+            <label className="form-label-small">Segundo Apellido</label>
             <input
               type="text"
               className="input-field"
@@ -174,7 +185,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
         {/* Identificación */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
           <div className="form-group">
-            <label>Tipo Documento</label>
+            <label className="form-label-small">Tipo Documento</label>
             <select
               className="input-field"
               value={tipoDocumento}
@@ -188,7 +199,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
           </div>
 
           <div className="form-group">
-            <label>Número de Documento</label>
+            <label className="form-label-small">Número de Documento</label>
             <input
               type="text"
               className="input-field"
@@ -202,7 +213,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
         {/* Credenciales */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div className="form-group">
-            <label>Usuario *</label>
+            <label className="form-label-small">Usuario *</label>
             <input
               type="text"
               className="input-field"
@@ -214,7 +225,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
           </div>
 
           <div className="form-group">
-            <label>Contraseña *</label>
+            <label className="form-label-small">Contraseña *</label>
             <input
               type="password"
               className="input-field"
@@ -227,7 +238,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
         </div>
 
         <div className="form-group">
-          <label>Correo Institucional (@unitropico.edu.co) *</label>
+          <label className="form-label-small">Correo Institucional (@unitropico.edu.co) *</label>
           <input
             type="email"
             className="input-field"
@@ -240,7 +251,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div className="form-group">
-            <label>Teléfono de Contacto</label>
+            <label className="form-label-small">Teléfono de Contacto</label>
             <input
               type="text"
               className="input-field"
@@ -251,7 +262,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
           </div>
 
           <div className="form-group">
-            <label>Programa Académico / Área</label>
+            <label className="form-label-small">Programa Académico</label>
             <input
               type="text"
               className="input-field"
@@ -269,7 +280,7 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
             gap: '10px',
             margin: '16px 0',
             padding: '12px',
-            background: 'rgba(255,255,255,0.03)',
+            background: 'var(--bg-app)',
             borderRadius: '8px',
             border: '1px solid var(--border-color)',
           }}
@@ -281,26 +292,28 @@ export const RegisterModal: React.FC<Props> = ({ onSwitchToLogin }) => {
             onChange={(e) => setHabeasDataAccepted(e.target.checked)}
             style={{ marginTop: '3px', cursor: 'pointer' }}
           />
-          <label htmlFor="habeasData" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+          <label htmlFor="habeasData" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
             Autorizo el tratamiento de mis datos personales según la <strong>Ley 1581/2012</strong> (Habeas Data) para la gestión médica institucional en Unitrópico.
           </label>
         </div>
 
         <button
           type="submit"
-          className="btn-primary"
-          style={{ width: '100%', marginTop: '6px' }}
+          className={`btn-azul ${isFormComplete ? 'btn-verde-animated' : ''}`}
+          style={{ width: '100%', height: '44px', fontSize: '0.95rem', marginTop: '6px' }}
           disabled={loading}
         >
           <ShieldCheck size={18} />
-          {loading ? 'Registrando...' : 'Completar Registro'}
+          {loading ? 'Registrando Paciente...' : 'Completar Registro'}
         </button>
       </form>
 
       <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-        ¿Ya posees una cuenta?{' '}
-        <button onClick={onSwitchToLogin} style={{ color: 'var(--accent-500)', fontWeight: 700 }}>
-          Inicia sesión aquí
+        <button
+          onClick={onSwitchToLogin}
+          style={{ color: 'var(--azul-institucional)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+        >
+          <ArrowLeft size={16} /> Volver al Inicio de Sesión
         </button>
       </div>
     </div>

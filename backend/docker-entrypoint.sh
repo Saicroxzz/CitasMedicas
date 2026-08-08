@@ -7,8 +7,8 @@ until node -e "const net = require('net'); const client = net.createConnection({
   sleep 2
 done
 
-echo "¡Base de datos lista! Ejecutando Prisma db push..."
-npx prisma db push --accept-data-loss
+echo "¡Base de datos lista! Aplicando nueva estructura de esquema Prisma (force-reset)..."
+npx prisma db push --force-reset --accept-data-loss
 
 echo "Ejecutando Seeder de datos iniciales..."
 npx prisma db seed || true

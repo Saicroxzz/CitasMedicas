@@ -9,7 +9,20 @@ export function formatNombreCompleto(user: {
   primerApellido: string;
   segundoApellido?: string | null;
 }): string {
-  return [user.primerNombre, user.segundoNombre, user.primerApellido, user.segundoApellido]
+  if (!user) return '';
+  let pNombre = (user.primerNombre || '').trim();
+  let sNombre = (user.segundoNombre || '').trim();
+  let pApellido = (user.primerApellido || '').trim();
+  let sApellido = (user.segundoApellido || '').trim();
+
+  if (sNombre && sNombre.toLowerCase() === pNombre.toLowerCase()) {
+    sNombre = '';
+  }
+  if (sApellido && sApellido.toLowerCase() === pApellido.toLowerCase()) {
+    sApellido = '';
+  }
+
+  return [pNombre, sNombre, pApellido, sApellido]
     .filter(Boolean)
     .join(' ');
 }
@@ -47,7 +60,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       nombre: nombreCompleto,
       correo: user.correo,
       usuario: user.usuario,
-      rol: user.rol.nombre,
+      rol: { id: user.rolId, nombre: user.rol.nombre },
       rolId: user.rolId,
     };
   }
