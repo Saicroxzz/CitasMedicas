@@ -1,0 +1,89 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model TGRol {
+  id          Int         @id @default(autoincrement())
+  nombre      String      @unique // Administrador, Médico, Paciente
+  descripcion String?
+  usuarios    TGUsuario[]
+}
+
+model TGUsuario {
+  id                 Int       @id @default(autoincrement())
+  primerNombre       String
+  segundoNombre      String?
+  primerApellido     String
+  segundoApellido    String?
+  tipoDocumento      String?   @default("CC") // CC, TI, CE, PASAPORTE
+  numeroDocumento    String?
+  correo             String    @unique
+  usuario            String    @unique
+  contrasenaHash     String
+  estado             String    @default("Activo") // Activo, Inactivo
+  telefono           String?
+  programaAcademico String?
+  habeasDataAccepted Boolean   @default(true)
+  rolId              Int
+  rol                TGRol     @relation(fields: [rolId], references: [id])
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+
+  bitacoras                TGBitacora[]
+  horarios                 TGHorario[]                @relation("MedicoHorarios")
+  citas                    TGCita[]                   @relation("PacienteCitas")
+  solicitudesRecuperacion TMSolicitudRecuperacion[]
+
+  @@index([primerApellido, primerNombre])
+  @@index([numeroDocumento])
+}
+
+model TGBitacora {
+  id            Int        @id @default(autoincrement())
+  usuarioId     Int?
+  usuario       TGUsuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  accion        String     // LOGIN, REGISTRO, CAMBIO_ROL, CAMBIO_ESTADO, EDITAR_USUARIO, CREAR_HORARIO, AGENDAR_CITA, CANCELAR_CITA, RECUPERAR_CONTRASENA
+  detalle       String
+  fechaCreacion DateTime   @default(now())
+}
+
+model TGHorario {
+  id               Int       @id @default(autoincrement())
+  medicoId         Int
+  medico           TGUsuario @relation("MedicoHorarios", fields: [medicoId], references: [id], onDelete: Cascade)
+  fecha            DateTime
+  horaInicio       String    // "08:00"
+  horaFin          String    // "09:00"
+  cuposDisponibles Int       @default(1)
+  deletedAt        DateTime?
+  citas            TGCita[]
+}
+
+model TGCita {
+  id                Int       @id @default(autoincrement())
+  pacienteId        Int
+  paciente          TGUsuario @relation("PacienteCitas", fields: [pacienteId], references: [id])
+  horarioId         Int
+  horario           TGHorario @relation(fields: [horarioId], references: [id])
+  estado            String    @default("Programada") // Programada, Cancelada, Completada
+  fechaAgendamiento DateTime  @default(now())
+  motivoCancelacion String?
+  fechaCancelacion  DateTime?
+  canceladoPorId    Int?
+}
+
+model TMSolicitudRecuperacion {
+  id        Int       @id @default(autoincrement())
+  usuarioId Int
+  usuario   TGUsuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  token     String    @unique
+  expiraEn  DateTime
+  usado     Boolean   @default(false)
+}
